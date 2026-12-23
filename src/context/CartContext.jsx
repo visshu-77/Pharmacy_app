@@ -136,6 +136,15 @@ export const CartProvider = ({ children }) => {
         );
     };
 
+    const setSellingPrice = (id, sellingPrice) => {
+        setCart((previousCart) =>
+            previousCart.map(item => item._id === id
+                ? { ...item, sellingPrice }
+                : item
+            )
+        );
+    };
+
     const clearCart = () => {
         setCart([]);
         localStorage.removeItem("cart");
@@ -151,6 +160,7 @@ export const CartProvider = ({ children }) => {
                 decreaseQuantity,
                 setQuantity,
                 setTaxRate,
+                setSellingPrice,
                 clearCart,
                 syncCartOwner
             }}

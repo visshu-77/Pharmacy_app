@@ -51,7 +51,7 @@ const splitTax = (taxableAmount, taxRate) => {
 export default function Billing() {
 
     const toast = useToast();
-    const { cart, removeFromCart, clearCart, increaseQuantity, decreaseQuantity, setQuantity, setTaxRate } = useCart();
+    const { cart, removeFromCart, clearCart, increaseQuantity, decreaseQuantity, setQuantity, setTaxRate, setSellingPrice } = useCart();
     const { user, term, shopName, formatMoney, showField, fields } = useBusiness();
     const taxEnabled = showField(fields.TAX);
 
@@ -128,6 +128,14 @@ export default function Billing() {
         }
 
         if (cart.some((item) => {
+            const price = Number(item.sellingPrice);
+            return String(item.sellingPrice ?? "").trim() === "" || !Number.isFinite(price) || price < 0;
+        })) {
+            toast.warning("Enter a valid price of zero or more for every item");
+            return;
+        }
+
+        if (cart.some((item) => {
             const rate = Number(item.taxRate ?? 0);
             return taxEnabled && (!Number.isFinite(rate) || rate < 0 || rate > 100);
         })) {
@@ -149,6 +157,7 @@ export default function Billing() {
                 items: cart.map((item) => ({
                     productId: item._id,
                     quantity: Number(item.quantity),
+                    price: Number(item.sellingPrice),
                     taxRate: taxEnabled ? Number(item.taxRate) || 0 : 0
                 })),
                 discount: totals.discount,
@@ -239,10 +248,22 @@ export default function Billing() {
 
                                             <div className="min-w-0 flex-1 basis-full sm:basis-auto">
                                                 <p className="font-semibold text-heading truncate">{item.productName}</p>
-                                                <p className="text-xs text-muted tabular">
-                                                    {formatMoney(item.sellingPrice, { decimals: 2 })} / {item.unit || "unit"}
-                                                    {atMax && <span className="text-warning font-medium"> · max stock</span>}
-                                                </p>
+                                                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                                                    <label htmlFor={`price-${item._id}`} className="text-muted">
+                                                        Price / {item.unit || "unit"}
+                                                    </label>
+                                                    <input
+                                                        id={`price-${item._id}`}
+                                                        type="number"
+                                                        min="0"
+                                                        step="0.01"
+                                                        value={item.sellingPrice ?? ""}
+                                                        onChange={(e) => setSellingPrice(item._id, e.target.value)}
+                                                        className="h-7 w-24 rounded-md border border-line bg-surface px-2 text-right tabular text-heading focus:outline-none focus:border-primary"
+                                                        aria-label={`Price per ${item.unit || "unit"} for ${item.productName}`}
+                                                    />
+                                                    {atMax && <span className="text-warning font-medium">· max stock</span>}
+                                                </div>
                                                 {taxEnabled && (
                                                     <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
                                                         <label htmlFor={`tax-rate-${item._id}`} className="text-muted">GST %</label>
