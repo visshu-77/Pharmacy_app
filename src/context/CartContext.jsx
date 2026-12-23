@@ -69,6 +69,22 @@ export const CartProvider = ({ children }) => {
         });
     };
 
+    const upsertCartItem = (product, itemDetails) => {
+        setCart((previousCart) => {
+            const existingProduct = previousCart.some((item) => item._id === product._id);
+            const updatedItem = { ...product, ...itemDetails, quantity: 1 };
+
+            if (!existingProduct) {
+                return [...previousCart, updatedItem];
+            }
+
+            return previousCart.map((item) => item._id === product._id
+                ? { ...item, ...updatedItem }
+                : item
+            );
+        });
+    };
+
     const removeFromCart = (id) => {
         setCart((previousCart) =>
             previousCart.filter(item => item._id !== id)
@@ -155,6 +171,7 @@ export const CartProvider = ({ children }) => {
             value={{
                 cart,
                 addToCart,
+                upsertCartItem,
                 removeFromCart,
                 increaseQuantity,
                 decreaseQuantity,

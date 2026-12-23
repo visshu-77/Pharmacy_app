@@ -15,7 +15,8 @@ import {
     Percent,
     IndianRupee,
     CheckCircle2,
-    AlertTriangle
+    AlertTriangle,
+    Calculator
 } from "lucide-react";
 
 import PageHeader from "../components/ui/PageHeader";
@@ -26,6 +27,7 @@ import { EmptyState } from "../components/ui/State";
 import { useToast } from "../components/ui/Toast";
 
 import ProductSearch from "../components/Billing/ProductSearch";
+import SplitTotalModal from "../components/Billing/SplitTotalModal";
 import CashReceipt from "../components/Invoice/CashReceipt";
 import Invoice from "../components/Invoice/Invoice";
 
@@ -51,7 +53,7 @@ const splitTax = (taxableAmount, taxRate) => {
 export default function Billing() {
 
     const toast = useToast();
-    const { cart, removeFromCart, clearCart, increaseQuantity, decreaseQuantity, setQuantity, setTaxRate, setSellingPrice } = useCart();
+    const { cart, removeFromCart, clearCart, increaseQuantity, decreaseQuantity, setQuantity, setTaxRate, setSellingPrice, upsertCartItem } = useCart();
     const { user, term, shopName, formatMoney, showField, fields } = useBusiness();
     const taxEnabled = showField(fields.TAX);
 
@@ -67,6 +69,7 @@ export default function Billing() {
     const [loading, setLoading] = useState(false);
     const [createdOrder, setCreatedOrder] = useState(null);
     const [showCashReceipt, setShowCashReceipt] = useState(false);
+    const [showSplitTotal, setShowSplitTotal] = useState(false);
 
     const upiId = user?.upiId;
 
@@ -179,6 +182,15 @@ export default function Billing() {
         }
     };
 
+    const applySplitTotal = (portions) => {
+        portions.forEach(({ product, price, taxRate }) => {
+            upsertCartItem(product, {
+                sellingPrice: price,
+                taxRate
+            });
+        });
+    };
+
     if (createdOrder) {
         return (
             <div className="space-y-6">
@@ -200,6 +212,9 @@ export default function Billing() {
                 subtitle="Scan or search to add items, then take payment"
                 actions={
                     <>
+                        <Button variant="secondary" size="sm" icon={Calculator} onClick={() => setShowSplitTotal(true)}>
+                            Split Total
+                        </Button>
                         <Button variant="secondary" icon={ReceiptText} onClick={() => setShowCashReceipt(true)}>
                             Cash receipt
                         </Button>
@@ -539,6 +554,13 @@ export default function Billing() {
                     </Card>
                 </div>
             </div>
+
+            <SplitTotalModal
+                open={showSplitTotal}
+                onClose={() => setShowSplitTotal(false)}
+                onApply={applySplitTotal}
+                taxEnabled={taxEnabled}
+            />
         </div>
     );
 }
